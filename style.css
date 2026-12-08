@@ -19,3 +19,4 @@
  #sound,#full{right:max(12px,env(safe-area-inset-right))}
 }
 #toTitle{border:1px solid #526650;background:#fff7dc;padding:.68em 1em;font-size:clamp(13px,1.9cqw,23px);margin:.45em}
+@media(pointer:coarse) and (orientation:portrait){.mobileguide p{max-width:30em;margin:.65em auto 0;text-align:left;font-size:14px;line-height:1.55}}

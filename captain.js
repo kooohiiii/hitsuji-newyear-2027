@@ -1,78 +1,75 @@
 "use strict";
-function newCaptain() {
-  return {hp:3,x:426,y:FLOOR,fire:1.55,reaction:0,change:0,action:'rest',previous:'',
-    elapsed:0,warning:0,duration:0,shots:0,shotAt:0,turn:0,swing:0,landing:426};
+function newCaptain(){
+  return {hp:3,x:468,y:FLOOR,dir:-1,fire:1.55,action:'rest',queue:null,
+    turn:0,elapsed:0,warning:0,shots:0,swing:0,reaction:0,change:0};
 }
-function chooseAttack(game) {
-  const b=game.b, roll=()=>game.random();
-  const options=b.hp===3?['low','low','hop']:b.hp===2?
-    ['high','volley','hop','low']:['slam','fast','high','volley','hop','low'];
-  let choices=options.filter(a=>a!==b.previous && !(a==='hop'&&b.previous==='slam'));
-  // At long range the captain takes the aerial line. Moving in brings the low blade back into play.
-  const distant=b.x-game.p.x>244;
-  if(distant&&b.hp<3)choices=choices.filter(a=>a!=='low'&&a!=='fast');
-  let action=choices[Math.floor(roll()*choices.length)];
-  if(!b.turn)action=b.hp===3?'low':b.hp===2?(roll()<.55?'high':'volley'):'slam';
-  else if(b.previous==='hop'||b.previous==='slam')action=b.hp<3&&distant?'high':roll()<.5?'high':'low';
-  if(b.hp===3&&action==='high')action='low';
-  b.highVolley=action==='volley'&&distant;
-  b.previous=action;b.action=action;b.turn++;b.elapsed=0;b.shots=0;
-  b.warning=(action==='slam'?1:action==='high'?.82:.67)+roll()*.12;
-  b.duration=b.highVolley?1.62:action==='slam'?1.17:action==='hop'?.73+roll()*.26:.92;
-  b.height=action==='slam'?102:action==='high'||b.highVolley?57:31+roll()*39;
-  b.origin=b.x;
-  const advance=game.p.x<b.x-35&&b.x>361;
-  b.landing=Math.max(301,Math.min(452,b.x+(advance?-1:1)*(34+roll()*54)));
-  b.shotAt=b.highVolley?.48:action==='high'?.46:0;
-}
-function blade(game,kind,y,speed) {
+function attackQueue(game,retry){
   const b=game.b;
-  game.waves.push({kind,x:b.x-33,y,dir:-1,speed});
-  b.swing=.28;Sound.fx('wave');
+  if(b.hp===3)return game.random()<.55?['hop','yellow']:['yellow'];
+  const moves=['red','swap','dash'];
+  if(b.hp===1)moves.push('double','slam');
+  for(let i=moves.length-1;i>0;i--){
+    const j=Math.floor(game.random()*(i+1));
+    [moves[i],moves[j]]=[moves[j],moves[i]];
+  }
+  if(retry)moves.length=(b.hp===2?1:2)+Math.floor(game.random()*2);
+  return [...moves,'yellow'];
 }
-function updateCaptain(game,dt) {
+function chooseAttack(game){
+  const b=game.b;
+  if(!b.queue?.length)b.queue=attackQueue(game,b.turn>0);
+  b.action=b.queue.shift();b.turn++;b.elapsed=0;b.shots=0;
+  b.origin=b.x;b.landing=b.action==='swap'||b.action==='dash'?(b.x>W/2?51:W-51):b.x;
+  if(b.action==='hop')b.landing=Math.max(375,Math.min(481,b.x+(game.random()-.5)*95));
+  b.dir=game.p.x+9<b.x?-1:1;
+  b.warning={red:.55,swap:.7,dash:1.05,double:.65,slam:.85,yellow:1.15,hop:.55}[b.action];
+  b.duration={swap:1.85,dash:1.36,slam:1.38,hop:.83}[b.action]||0;
+  b.height=b.action==='swap'?178:b.action==='slam'?114:30+game.random()*29;
+  b.upperFirst=game.random()<.5;
+  if(b.action==='yellow'||b.action==='red'||b.action==='double')Sound.fx(b.action==='yellow'?'charge':'redCharge');
+}
+function blade(game,kind,y){
+  const b=game.b;
+  game.waves.push({kind,x:b.x+b.dir*30,y,dir:b.dir,speed:109*(1+.15*(3-b.hp)),reflected:false});
+  b.shots++;b.swing=.28;Sound.fx(kind==='blade'?'wave':'redWave');
+}
+function updateCaptain(game,dt){
   const b=game.b,p=game.p;
   if(!b.hp)return;
   b.reaction=Math.max(0,b.reaction-dt);b.swing=Math.max(0,b.swing-dt);
-  if(b.action==='rest') {
-    b.fire-=dt;
-    if(b.fire<=0)chooseAttack(game);
-  } else {
+  if(b.action==='rest'){
+    b.fire-=dt;if(b.fire<=0)chooseAttack(game);
+  }else{
     b.elapsed+=dt;
-    let t=b.elapsed-b.warning;
-    if(t>=0) {
-      const aerial=b.highVolley||['high','hop','slam'].includes(b.action);
-      const phase=Math.min(1,t/b.duration);
-      if(aerial) {
-        b.x=b.origin+(b.landing-b.origin)*phase;
-        b.y=FLOOR-4*b.height*phase*(1-phase);
-      } else {
-        b.x=b.origin+(b.landing-b.origin)*.36*phase;
-      }
-      if(['low','fast','volley','high'].includes(b.action)&&t>=b.shotAt) {
-        const limit=b.action==='volley'?(b.hp===1?3:2):1;
-        if(b.shots<limit){
-          blade(game,'blade',b.action==='high'||b.highVolley?Math.min(FLOOR-62,b.y-12):FLOOR-13,
-            b.action==='fast'?162:b.hp===3?92:b.hp===2?111:129);
-          b.shots++;b.shotAt+=b.highVolley?.38:.62;
+    const t=b.elapsed-b.warning;
+    if(t>=0){
+      const phase=b.duration?Math.min(1,t/b.duration):1;
+      b.x=b.origin+(b.landing-b.origin)*phase;
+      if(['swap','slam','hop'].includes(b.action))b.y=FLOOR-4*b.height*phase*(1-phase);
+      if(!b.shots){
+        if(b.action==='yellow'){
+          b.dir=p.x+9<b.x?-1:1;
+          blade(game,'blade',Math.max(FLOOR-93,Math.min(FLOOR-12,p.y+10)));
         }
-      }
-      if(t>=Math.max(b.duration,b.action==='volley'&&b.hp===1?1.32:0)){
-        if(b.action==='slam')blade(game,'shock',FLOOR-5,139);
-        b.y=FLOOR;b.action='rest';b.fire=(b.hp===3?1.55:b.hp===2?1.29:1.04)+game.random()*.54;
+        if(b.action==='red'||b.action==='double')blade(game,'red',FLOOR-(b.action==='double'&&b.upperFirst?66:12));
+        if(b.action==='slam'&&phase===1)blade(game,'shock',FLOOR-6);
+      }else if(b.action==='double'&&b.shots===1&&t>=1)blade(game,'red',FLOOR-(b.upperFirst?12:66));
+      if(phase===1&&!game.waves.length&&(b.action!=='double'||b.shots===2)){
+        b.y=FLOOR;b.action='rest';b.dir=p.x+9<b.x?-1:1;b.fire=[0,.7,1,1.5][b.hp];
       }
     }
   }
-  if(intersects(p,{x:b.x-24,y:b.y-96,w:49,h:96}))game.hurt();
+  const height=b.action==='dash'?35:96;
+  if(intersects(p,{x:b.x-22,y:b.y-height,w:44,h:height}))game.hurt(b.x);
   if(game.mode!=='play')return;
-  for(const q of game.waves) {
+  for(const q of game.waves){
     q.x+=q.dir*q.speed*dt;
-    const distance=q.x-p.x-p.w/2;
-    if(q.kind!=='shock'&&q.dir<0&&p.voice>0&&p.dir===1&&distance>=-11&&distance<99&&Math.abs(q.y-p.y-10)<39) {
-      q.dir=1;q.speed=233;game.burst(q.x,q.y,'#cff9f5');Sound.fx('reflect');
+    const facing=-q.dir,distance=(q.x-p.x-p.w/2)*facing;
+    if(q.kind==='blade'&&!q.reflected&&p.voice>0&&p.dir===facing&&distance>=-11&&distance<99&&Math.abs(q.y-p.y-10)<39){
+      q.reflected=true;q.dir=facing;q.speed=233;game.burst(q.x,q.y,'#cff9f5');Sound.fx('reflect');
     }
-    if(q.dir===1&&q.x>=b.x-24&&q.x<=b.x+28&&q.y>=b.y-98&&q.y<=b.y+2){game.transform();return}
-    if(q.dir<0&&intersects(p,{x:q.x-5,y:q.y-6,w:11,h:12})){q.spent=true;game.hurt()}
+    if(q.reflected&&Math.abs(q.x-b.x)<26&&q.y>=b.y-98&&q.y<=b.y+2){game.transform();return}
+    if(!q.reflected&&intersects(p,{x:q.x-5,y:q.y-6,w:11,h:12})){q.spent=true;game.hurt(q.x)}
   }
   game.waves=game.waves.filter(q=>!q.spent&&q.x>-18&&q.x<W+18);
 }

@@ -75,8 +75,16 @@ function draw(){sizeView();let c=ctx,m=game.mode;if(m==='title'){coverArt(c);ret
   }c.restore();
  }
  for(const unit of l.machines){
-  if(unit.x>cam+W||unit.x+unit.w<cam)continue;
+  if(unit.x>cam+W+155||unit.x+unit.w<cam-155)continue;
   const h=machineFrame(unit,game.platformTime),x=h.x,y=h.y;
+  if(unit.kind==='axe'){
+    c.save();c.translate(unit.x,h.pivot);c.rotate(-h.angle);
+    A.rect(c,-5,0,10,143,'#3b4c47');A.rect(c,-2,1,3,136,'#abb5a6');
+    c.restore();A.oval(c,unit.x,h.pivot,9,9,'#667670');
+    A.poly(c,h.blade,'#dce5d9');A.poly(c,[...h.blade.slice(0,3),[h.cx,h.cy+4],h.blade.at(-1)],'#758781');
+    A.oval(c,h.cx,h.cy-3,3,3,'#4a5951');
+    continue;
+  }
   if(unit.kind==='steam'){
     A.rect(c,x-3,unit.floor-4,h.w+6,5,'#75817a');
     if(h.active){A.rect(c,x,y,h.w,h.h,'#def4e9');for(let j=0;j<4;j++)A.oval(c,x+10+Math.sin(t*9+j)*3,y+4+j*11,9,5,'#eff8ea')}
@@ -95,10 +103,15 @@ function draw(){sizeView();let c=ctx,m=game.mode;if(m==='title'){coverArt(c);ret
  for(const bolt of game.bolts){A.rect(c,bolt.x-6,bolt.y-2,11,4,'#318b9a');A.rect(c,bolt.x-3,bolt.y-1,7,2,'#d7ffff')}
  if(n===2||n===3){let x=l.length-56;A.rect(c,x,FLOOR-72,52,72,'#26392f');A.rect(c,x+4,FLOOR-68,44,68,'#4f6252');A.rect(c,x+25,FLOOR-68,2,68,'#324637');A.rect(c,x+19,FLOOR-80,14,4,'#e4ad64')}
  else A.cage(c,l.length-31,FLOOR,n===4,m==='rescue'||m==='clear');
- if(n===4){let b=game.b;if(m==='transform'&&b.hp===1){c.fillStyle='rgba(14,27,23,.35)';c.fillRect(0,0,W,H)}if(b.hp||m==='defeat'){let pose=m==='transform'&&b.change<(b.hp===1?2.2:1)?b.hp+1:b.hp;c.save();if(m==='defeat'){c.translate(b.x,FLOOR);c.rotate((1.25-game.delay)*1.7);c.translate(-b.x,-FLOOR)}if(b.action!=='rest'&&b.elapsed<b.warning){const high=b.action==='high'||b.highVolley,slam=b.action==='slam';const warnY=b.y-(high?67:40);A.oval(c,b.x-42,warnY,5,5,slam?'#df7354':'#f3c45d');if(b.action==='fast'){A.rect(c,b.x-57,warnY-2,9,1,'#ffe4a0');A.rect(c,b.x-61,warnY+1,11,1,'#ffe4a0')}if(slam||b.action==='hop')A.rect(c,b.landing-17,FLOOR-2,34,2,'#eaa66d');if(b.action==='volley')A.oval(c,b.x-54,warnY,3,3,'#f3c45d')}
- if(b.elapsed<b.warning&&['hop','slam','high'].includes(b.action)){c.translate(0,b.y);c.scale(1,1-.10*b.elapsed/b.warning);c.translate(0,-b.y)}
- if(b.swing>.16&&b.hp){A.poly(c,[[b.x-48,b.y-59],[b.x-32,b.y-19],[b.x-25,b.y-9],[b.x-36,b.y-17]],'#ffe298')}
- A.boss(c,b.x,b.y,pose||1,t,b.reaction||m==='transform',b.action!=='rest'&&b.elapsed<b.warning?b.elapsed/b.warning:-(b.swing||0)*2.8);c.restore()}for(let q of game.waves)if(q.kind==='shock')A.poly(c,[[q.x-9,FLOOR],[q.x-3,FLOOR-11],[q.x,FLOOR-6],[q.x+5,FLOOR-13],[q.x+9,FLOOR]],'#e57e5b');else wave(c,q.x,q.y,q.dir,q.dir>0?'#c8fefe':'#ffc653',14)}
+ if(n===4){let b=game.b;if(m==='transform'&&b.hp===1){c.fillStyle='rgba(14,27,23,.35)';c.fillRect(0,0,W,H)}if(b.hp||m==='defeat'){let pose=m==='transform'&&b.change<(b.hp===1?2.2:1)?b.hp+1:b.hp;c.save();if(m==='defeat'){c.translate(b.x,FLOOR);c.rotate((1.25-game.delay)*1.7);c.translate(-b.x,-FLOOR)}if(['swap','slam'].includes(b.action))A.rect(c,b.landing-22,FLOOR-3,44,3,'#f9b264');
+ c.translate(b.x,b.y);c.scale(-b.dir,b.action==='dash'?.36:b.elapsed<b.warning&&['swap','slam','hop'].includes(b.action)?.83:1);c.translate(-b.x,-b.y);
+ if(b.action!=='rest'&&b.elapsed<b.warning){
+   const color=b.action==='yellow'?'#ffdc55':'#ff6a5c';
+   A.oval(c,b.x-40,b.y-42,9,7,color);
+   if(b.action==='double')A.rect(c,b.x-51,b.y-57,9,3,color);
+   if(b.action==='dash')A.rect(c,b.x-63,b.y-40,19,4,color);
+ }
+ A.boss(c,b.x,b.y,pose||1,t,b.reaction||m==='transform',b.action!=='rest'&&b.elapsed<b.warning?b.elapsed/b.warning:-(b.swing||0)*2.8);c.restore()}for(let q of game.waves)if(q.kind==='shock')A.poly(c,[[q.x-9,FLOOR],[q.x-3,FLOOR-11],[q.x,FLOOR-6],[q.x+5,FLOOR-13],[q.x+9,FLOOR]],'#e57e5b');else if(q.kind==='red')A.poly(c,[[q.x+q.dir*10,q.y],[q.x-q.dir*7,q.y-8],[q.x-q.dir*3,q.y],[q.x-q.dir*7,q.y+8]],'#fc6255');else wave(c,q.x,q.y,q.dir,q.reflected?'#c8fefe':'#ffc653',14)}
  let anim=m==='rescue'?Math.abs(Math.sin(t*10))*9:0;if(m==='dead'){const flight=Math.max(0,1.75-game.delay-.37);c.save();c.translate(p.x+9,game.deathY-147*flight+340*flight*flight);c.rotate(Math.PI);A.sheep(c,0,10,1,p.dir,p.wool);c.restore()}else if(!p.inv||Math.floor(t*12)%2||m==='rescue')A.sheep(c,p.x+9,p.y+p.h-anim,1,p.dir,p.wool,false,p.ground?t*(Math.abs(p.vx)>5?16:2):1.6,p.voice>0,p.vy);if(p.voice>0)for(let j=0;j<3;j++)wave(c,p.x+9+p.dir*(20+j*8),p.y+8,p.dir,'#fff7cd',5+j*3);
  for(let f of game.fx){if(f.star){A.rect(c,f.x-2,f.y,5,1,f.color);A.rect(c,f.x,f.y-2,1,5,f.color)}else A.rect(c,f.x,f.y,3,3,f.color)}if(game.boxes){c.strokeStyle='#ff397d';for(let a of [p,...l.enemies.filter(e=>!e.dead),...l.solids,...l.spikes])c.strokeRect(a.x,a.y,a.w,a.h)}
  c.restore();if(game.banner>0||m==='rescue'||m==='dead'){let msg=m==='rescue'?'羊を救出！':m==='dead'?'もう一度！':(n<3?'STAGE '+(n+1)+'　':'')+titles[n];c.font='bold 13px sans-serif';let w=c.measureText(msg).width+24;A.rect(c,(canvas.width-w)/2,32,w,23,'#fcf1d6');c.fillStyle=A.ink;c.textAlign='center';c.fillText(msg,canvas.width/2,48);c.textAlign='left'}

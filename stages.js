@@ -18,7 +18,7 @@ function level(n) {
     const base=tile.x+tile.w*at-8, floor=tile.y;
     const radius=Math.min(40,base-tile.x-4,tile.x+tile.w-base-20);
     enemies.push({x:base,y:floor-19,w:16,h:19,base,floor,radius,dir:-1,kind,
-      stun:0,clock:0,vy:0,windup:0,reload:0});
+      mount:tile.axis?solids.indexOf(tile):-1,stun:0,clock:0,vy:0,windup:0,reload:0});
   }
   function gap(width,height=0) {
     const bank=solids.at(-1);
@@ -71,7 +71,11 @@ function level(n) {
   function finish(){const length=x;return {solids,enemies,items,spikes,machines,landmarks,length};}
   if(n>=3) {
     ground(n===4?W:690);
-    if(n===4)block(206,FLOOR-40,104,9,'moving','x','coin',55);
+    if(n===3){item(196,FLOOR-17,'wool');item(440,FLOOR-17,'wool')}
+    else {
+      for(const start of [48,199,350])block(start,FLOOR-49,106,8,'moving','x','coin',15);
+      for(const start of [138,295])block(start,FLOOR-96,83,8,'moving','y','coin',8);
+    }
     return finish();
   }
   if(n===0) {
@@ -115,20 +119,43 @@ function level(n) {
     item(base+115,FLOOR-55);guard(belt(212,1),1);gap(42);
     ground(132);cache(0,'coin');guard(ground(190),0);ground(120);
   } else {
-    mark('大型プレス機');ground(145);
-    for(const offset of [0,1.1,2.25]){const tile=belt(196,1);machine('press',tile,offset);ground(83)}
-    cache();mark('工場の搬送ライン');
-    const base=x;const elevations=[30,50,68,47,65,42,26];
-    ground(140*elevations.length+20);
-    spikes.push({x:base+27,y:FLOOR-8,w:140*elevations.length-45,h:8});
-    elevations.forEach((h,i)=>{
-      const tile=block(base+i*140,FLOOR-h,111,11,'platform');
-      tile.belt=i%3===1?-1:1;item(tile.x+54,tile.y-19);
-    });
-    ground(110);mark('毛刈り隊の最終防衛線');
-    guard(ground(176),0);belt(204,1);stairs([18,44,65],83);
-    guard(belt(165,-1,65),2);guard(ground(157,42),1);ground(115,18);
-    crossing([25,49,30],'',34,92);cache();guard(ground(195),0);ground(110);
+    mark('大型プレス機4連続');
+    for(let i=0;i<4;i++){
+      machine('press',belt(318,i%2?-1:1),[0,.95,2.1,.65][i]);
+      machines.at(-1).period=[3.8,4.15,3.65,4.35][i];
+    }
+    mark('トゲ地帯の搬送ライン');
+    function spikeLane(elevations,gaps,directions,axes=[]){
+      const start=x;
+      elevations.forEach((h,i)=>{
+        const tile=deck(130,h,axes[i]||'',10);
+        tile.belt=directions[i];x+=gaps[i]||0;
+      });
+      const end=x;
+      block(start,FLOOR,end-start,H-FLOOR+32);
+      spikes.push({x:start+24,y:FLOOR-8,w:end-start-38,h:8});
+    }
+    spikeLane([29,47,38,46,34,52,37,26],[78,63,161,62,89,60,86],[1,-1,1,-1,1,-1,1,-1]);
+    ground(130);
+    mark('振り子式巨大斧');
+    function axe(width,offset,period){
+      const lane=ground(width);
+      machines.push({kind:'axe',x:lane.x+width/2,floor:FLOOR,offset,period,w:32});
+    }
+    axe(420,0,3.4);axe(380,1.4,3.8);axe(420,.8,3.2);
+    mark('毛刈り隊の集中攻撃');
+    for(let i=0;i<2;i++){
+      stairs([15,34,52],80,0);
+      const lane=ground(480);guard(lane,1,.24);guard(lane,0,.72);
+      guard(block(lane.x+64,FLOOR-61,89,10,'platform'),2);
+      guard(block(lane.x+233,FLOOR-45,101,10,'moving',i?'y':'x','coin',17),i?1:2);
+    }
+    cache();mark('工場の最終関門');
+    machine('press',belt(265,1),1.1);
+    spikeLane([22,40,35,26],[97,64,72],[1,0,0,-1],['','y','x','']);
+    axe(340,1.5,3.55);machine('steam',belt(220,-1),.65);
+    stairs([19,36,18],74);machine('press',belt(231,1),2.1);
+    ground(120);
   }
   return finish();
 }
