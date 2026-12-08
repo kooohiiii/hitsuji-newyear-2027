@@ -98,19 +98,28 @@ function level(n) {
     return finish();
   }
   if(n===0) {
-    mark('牧場の入口');guard(ground(400),0,.69);
-    mark('土手');stairs([18,39,18,0],112);ground(90);
-    mark('毛糸小屋');cache();ground(112);cache(0,'coin');
-    mark('小川');gap(37);ground(180);gap(53);ground(140);
-    mark('段々畑');stairs([21,45,69,95,71,44,20,0],91);
-    mark('見張り番');patrol([0,1,0],[0,16,0]);cache();patrol([2]);ground(94);
-    mark('丸太橋');crossing([12,32,48,26], '',30,88);stairs([18,40,64],100);crossing([58,38,24,13],'',34,79);
-    mark('水車');crossing([12,22,12],' x ',32,84);cache();
-    crossing([16,31,52,35,18],' y x ',33,82);
-    mark('羊毛の渡し舟');ferry(0,45);ground(96);mark('丘の尾根');junction([30,54,78,60,40,28],0);stairs([22,46,70],102,0);
-    mark('羊飼いの道');crossing([68,47,33,21],'  x ',36,81);patrol([0,2]);cache();
-    mark('風車の丘');stairs([24,49,75,100],95);crossing([92,73,83,56,32],' x y ',34,76);
-    mark('牧柵の向こう');junction([29,52,67,39],1);crossing([14,31,20],' x ',38,84);ground(115);
+    mark('牧場の入口');
+    guard(ground(310),0,.74);
+    cache();guard(ground(205),0,.64);stairs([14,0],77);
+    mark('羊飼いの丘');
+    stairs([18,39,62],105);
+    const summit=ground(198,84);guard(summit,0,.72);
+    // Short patrols keep the downhill soldiers within a held stomp's landing arc.
+    for(const [height,kind] of [[66,0],[46,0],[25,1]]){
+      guard(ground(133,height),kind,.65);
+      enemies.at(-1).radius=9;
+    }
+    ground(138);cache(0,'coin');
+    mark('谷の丸太橋');
+    stairs([14,32],78);
+    crossing([31,51,73,47],'',40,96);
+    item(x-89,FLOOR-18,'wool');
+    mark('救出の丘');
+    guard(ground(210),1);junction([29,55,77,46],0);
+    stairs([20,43,66],79);guard(ground(142,62),0);
+    guard(ground(135,38),0);ground(120,18);
+    gap(38,18);deck(102,22);gap(31,22);guard(ground(205),1,.53);
+    ground(106);
   } else if(n===1) {
     mark('集荷場');cache();stairs([24,51,77,103],90,0);crossing([84,61,34],'',36);
     mark('荷車の道');junction([30,56,72,68,51,34],2,true);patrol([1,0],[0,18]);

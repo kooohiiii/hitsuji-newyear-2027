@@ -2,3 +2,20 @@
 #helpOpen,#helpClose{display:block;margin:10px auto 0;background:#fff5db;border:1px solid #526650;border-bottom:3px solid #526650;padding:.5em 1.3em;font-size:clamp(13px,1.55cqw,19px)}
 #help{width:min(630px,94vw);max-height:90dvh;overflow:auto;padding:clamp(14px,3vw,28px);border:4px double #50654f;background:#fff6df;color:#294438;touch-action:pan-y}
 #help::backdrop{background:#253d32b8}#help h2{font:800 clamp(18px,3vw,27px)/1.5 serif;margin:0 0 1em}#help h3{margin:0 0 .4em;color:#914832;font-size:15px}#help p{margin:0;font-size:14px;line-height:1.65}.rules{display:grid;grid-template-columns:1fr 1fr;gap:16px}.fleeces{display:flex;gap:10px;margin:8px 0}.fleeces figure{margin:0;text-align:center;font-size:11px}.fleeces canvas{width:52px;image-rendering:pixelated}@media(max-width:520px){.rules{grid-template-columns:1fr}#cover{top:4%}#helpOpen{margin-top:5px;padding:.25em .8em}}
+#full{position:absolute;right:2%;top:24%;background:#fff6dfdd;border:1px solid #647968;padding:.4em .8em;font-size:clamp(12px,1.4cqw,16px)}
+@media (pointer:coarse) and (orientation:landscape){
+ html,body{width:100%;height:100%;overflow:hidden}
+ header,.caption,.guide,footer,.mobileguide{display:none}
+ main{width:100%;max-width:none;margin:0}
+ #frame{width:100%;height:100vh;height:100dvh;aspect-ratio:auto;border:0;box-shadow:none}
+ #pad{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));align-items:end}
+ #pad>div{display:flex;gap:clamp(6px,1.1vw,14px);align-items:end}
+ #pad button{margin:0;width:clamp(48px,14dvh,74px);height:clamp(46px,13dvh,68px);border-radius:28%;background:#25453794;box-shadow:0 2px 0 #233b3266;text-shadow:0 1px 2px #183022}
+ #pad [data-key="jump"]{width:clamp(60px,17dvh,90px);height:clamp(55px,16dvh,82px);background:#875233a8}
+ #hud{inset:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) auto max(10px,env(safe-area-inset-left))}
+ .playing #sound{right:calc(max(10px,env(safe-area-inset-right)) + 48px);top:max(6px,env(safe-area-inset-top))}
+ #cover{top:4%;left:max(5%,env(safe-area-inset-left));font-size:1rem}
+ #cover h1{font-size:min(6.6vw,14dvh)}
+ #sound,#full{right:max(12px,env(safe-area-inset-right))}
+}
+
