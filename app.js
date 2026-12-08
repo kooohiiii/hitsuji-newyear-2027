@@ -6,6 +6,7 @@ function edge(k){if(game.mode==='play'){if(k==='jump')edges.press=true;if(k==='b
 function resetInput(){keyboard.clear();pointers.clear();edges.press=edges.cry=false;acc=0}
 function pause(){if(game.mode==='pause'){game.mode=game.before;last=0}else if(!['title','clear','trialDone'].includes(game.mode)){game.before=game.mode;game.mode='pause'}resetInput();ui()}
 function start(){Sound.unlock();game.start();resetInput();ui();$('start').blur()}
+$('toTitle').onclick=()=>{Sound.stop();game.mode='title';game.n=undefined;resetInput();ui();$('start').focus()};
 $('start').onclick=start;$('pause').onclick=pause;$('resume').onclick=()=>['clear','trialDone'].includes(game.mode)?start():pause();
 $('sound').onclick=()=>{let on=Sound.toggle();$('sound').textContent='♪　音声 '+(on?'ON':'OFF');$('sound').setAttribute('aria-pressed',on)};
 const keys={ArrowLeft:'left',ArrowRight:'right',Space:'jump',ArrowUp:'jump',KeyX:'baa'};
@@ -16,6 +17,7 @@ $('frame').oncontextmenu=e=>e.preventDefault();function inactive(){if(!['title',
 function clock(t){return Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0')}
 const woolNames=['丸刈り','通常','モコモコ'];
 function ui(){let title=game.mode==='title',trialDone=game.mode==='trialDone',clear=game.mode==='clear'||trialDone,paused=game.mode==='pause';document.body.classList.toggle('playing',!title);$('cover').hidden=$('stamp').hidden=!title;$('hud').hidden=title||clear||paused;$('pad').hidden=title||clear||paused;$('modal').hidden=!(clear||paused);$('sound').hidden=clear;
+ $('toTitle').hidden=!paused;
  $('full').hidden=!title||!document.fullscreenEnabled;
  if(clear||paused){$('eyebrow').textContent=clear?'GAME CLEAR　✦　2027':'PAUSE';$('headline').textContent=clear?'あけましておメェでとうございます！':'ひとやすみ';$('details').textContent=clear?'クリアタイム '+clock(game.time)+'　／　コイン '+game.coins+' 枚':'時計とゲームを一時停止中';$('resume').textContent=clear?'もう一度遊ぶ':'ゲームに戻る'}
  if(trialDone){$('eyebrow').textContent='STAGE 1 CLEAR';$('headline').textContent='白い羊を救出！';$('details').textContent='クリアタイム '+clock(game.stageTime)+'　／　死亡 '+game.deaths+' 回';$('resume').textContent='もう一度試遊する'}
@@ -63,7 +65,29 @@ function draw(){sizeView();let c=ctx,m=game.mode;if(m==='title'){coverArt(c);ret
  if(key!==sceneryKey){const layer=scenery.getContext('2d');if(n<2)A.field(layer,offset,n+1);else A.interior(layer,offset,n===4);sceneryKey=key}
  c.drawImage(scenery,0,0);c.translate(-Math.round(cam),0);
  if(n===0)meadowLandmarks(c,l,cam);
- if(n===3)mural(c,237);for(let s of l.solids){if(s.x+s.w<cam||s.x>cam+W)continue;let x=Math.round(s.x),y=Math.round(s.y-Math.sin(s.bump/.2*Math.PI)*3);if(s.axis){const a=s.amplitude;c.fillStyle='#658076';if(s.axis==='x')c.fillRect(s.ox-a+s.w/2,s.oy+5,2*a,2);else c.fillRect(s.ox+s.w/2,s.oy-a+4,2,2*a)}if(s.type==='ground'){let start=Math.max(x,Math.floor(cam/16)*16);A.ground(c,start,y,Math.min(x+s.w,cam+W+2)-start,s.h,n>=2)}else{let q=s.type==='question',moving=s.type==='moving';A.rect(c,x,y,s.w,s.h,'#485648');A.rect(c,x+1,y+1,s.w-2,s.h-3,q?(s.used?'#998c72':'#e3ac51'):moving?'#7da6a1':'#c1af87');A.rect(c,x+2,y+1,s.w-4,2,q?'#ffdc87':'#dfd5af');if(moving){for(let a=4;a<s.w-4;a+=12)A.poly(c,[[x+a,y+3],[x+a+5,y+3],[x+a+2,y+6],[x+a-2,y+6]],'#dcd59f');A.rect(c,x+4,y+s.h-2,5,3,'#46594c');A.rect(c,x+s.w-9,y+s.h-2,5,3,'#46594c')}else if(q&&!s.used){c.fillStyle='#664b34';c.font='bold 16px monospace';c.fillText('?',x+7,y+16)}else for(let a=4;a<s.w;a+=13)A.rect(c,x+a,y+4,2,2,'#727b69')}}
+ if(n===3)mural(c,237);for(let s of l.solids){if(s.x+s.w<cam||s.x>cam+W)continue;let x=Math.round(s.x),y=Math.round(s.y-Math.sin(s.bump/.2*Math.PI)*3);if(s.axis){const a=s.amplitude;c.fillStyle='#658076';if(s.axis==='x')c.fillRect(s.ox-a+s.w/2,s.oy+5,2*a,2);else c.fillRect(s.ox+s.w/2,s.oy-a+4,2,2*a)}if(s.type==='ground'){let start=Math.max(x,Math.floor(cam/16)*16);A.ground(c,start,y,Math.min(x+s.w,cam+W+2)-start,s.h,n>=2||(n===1&&(s.belt||s.y<FLOOR)))}else{let q=s.type==='question',moving=s.type==='moving';A.rect(c,x,y,s.w,s.h,'#485648');A.rect(c,x+1,y+1,s.w-2,s.h-3,q?(s.used?'#998c72':'#e3ac51'):moving?'#7da6a1':n===1?'#98a6a0':'#c1af87');A.rect(c,x+2,y+1,s.w-4,2,q?'#ffdc87':'#dfd5af');if(moving){for(let a=4;a<s.w-4;a+=12)A.poly(c,[[x+a,y+3],[x+a+5,y+3],[x+a+2,y+6],[x+a-2,y+6]],'#dcd59f');A.rect(c,x+4,y+s.h-2,5,3,'#46594c');A.rect(c,x+s.w-9,y+s.h-2,5,3,'#46594c')}else if(q&&!s.used){c.fillStyle='#664b34';c.font='bold 16px monospace';c.fillText('?',x+7,y+16)}else for(let a=4;a<s.w;a+=13)A.rect(c,x+a,y+4,2,2,'#727b69')}}
+ for(const s of l.solids){
+  if(!s.belt||s.x>cam+W||s.x+s.w<cam)continue;
+  A.rect(c,s.x,s.y,s.w,8,'#41534e');
+  c.save();c.beginPath();c.rect(s.x,s.y,s.w,8);c.clip();
+  for(let x=s.x-16+(Math.floor(game.platformTime*30)*s.belt)%16;x<s.x+s.w+16;x+=16){
+    A.poly(c,[[x,s.y+1],[x+4*s.belt,s.y+1],[x+8*s.belt,s.y+4],[x+4*s.belt,s.y+7],[x,s.y+7],[x+4*s.belt,s.y+4]],'#eed486')
+  }c.restore();
+ }
+ for(const unit of l.machines){
+  if(unit.x>cam+W||unit.x+unit.w<cam)continue;
+  const h=machineFrame(unit,game.platformTime),x=h.x,y=h.y;
+  if(unit.kind==='steam'){
+    A.rect(c,x-3,unit.floor-4,h.w+6,5,'#75817a');
+    if(h.active){A.rect(c,x,y,h.w,h.h,'#def4e9');for(let j=0;j<4;j++)A.oval(c,x+10+Math.sin(t*9+j)*3,y+4+j*11,9,5,'#eff8ea')}
+  }else{
+    A.rect(c,x+13,unit.floor-143,h.w-26,y-unit.floor+143,'#99a99c');
+    A.rect(c,x,y,h.w,h.h,'#334439');A.rect(c,x+2,y+2,h.w-4,13,'#aeb9a4');
+    for(let j=3;j<h.w-5;j+=10)A.rect(c,x+j,y+14,6,4,'#e7b65e');
+  }
+  const lampY=unit.kind==='press'?unit.floor-146:unit.floor-10;
+  A.rect(c,x-7,lampY,7,7,'#374e43');A.rect(c,x-6,lampY+1,5,5,h.warning?'#ffb14e':'#86bfa4');
+ }
  for(let s of l.spikes)if(s.x+s.w>=cam&&s.x<cam+W)for(let j=0;j<s.w;j+=7)A.poly(c,[[s.x+j,FLOOR],[s.x+j+3,s.y],[s.x+j+7,FLOOR]],'#a95345');
  for(let i of l.items){if(i.got||i.x<cam-18||i.x>cam+W)continue;let y=i.y+5+Math.round(Math.sin(t*4+i.x)*1.5);if(i.type==='coin')A.coin(c,i.x+6,y,t);else{A.oval(c,i.x+6,y,7,6,'#978968');A.oval(c,i.x+6,y-1,6,5,'#fff2d6');A.rect(c,i.x+3,y,4,1,'#c9bb9e');A.rect(c,i.x+6,y-2,3,1,'#d4c7a8')}}
  for(let e of l.enemies)if(!e.dead&&e.x>=cam-24&&e.x<cam+W){A.soldier(c,e,t);if(e.windup>0){A.oval(c,e.x+8+e.dir*10,e.y+10,4,3,'#a4f5ff');A.rect(c,e.x+7,e.y-11,2,5,'#ffdd79');A.rect(c,e.x+7,e.y-4,2,2,'#ffdd79')}}

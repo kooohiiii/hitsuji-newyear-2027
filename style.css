@@ -18,4 +18,4 @@
  #cover h1{font-size:min(6.6vw,14dvh)}
  #sound,#full{right:max(12px,env(safe-area-inset-right))}
 }
-
+#toTitle{border:1px solid #526650;background:#fff7dc;padding:.68em 1em;font-size:clamp(13px,1.9cqw,23px);margin:.45em}

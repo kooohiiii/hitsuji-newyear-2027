@@ -2,6 +2,21 @@
 const FLOOR=248,W=544,H=306,STEP=1/120;
 const titles=['草原・牧場','工場への道','毛刈り隊本部','壁画の廊下','毛刈り隊隊長'];
 function intersects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+// Rendering and collision use the same machine geometry and simulation clock.
+function machineFrame(machine,time){
+ const {kind,x,floor,w,offset}=machine;
+ const phase=(time+offset)%3.8;
+ const warning=phase>=1.55&&phase<2.28;
+ if(kind==='steam'){
+   const active=phase>=2.28&&phase<3.1;
+   return {warning,active,x,y:floor-48,w,h:48};
+ }
+ let drop=0;
+ if(phase>=2.28&&phase<2.52)drop=(phase-2.28)/.24;
+ else if(phase>=2.52&&phase<2.84)drop=1;
+ else if(phase>=2.84)drop=Math.max(0,1-(phase-2.84)/.72);
+ return {warning,active:true,x,y:floor-116+96*drop,w,h:20};
+}
 class Game{
  constructor(seed=(Math.random()*4294967296)>>>0){this.seed=seed;this.mode='title';this.time=0;this.t=0;this.coins=0;this.safe=false;this.boxes=false;this.fx=[]}
  random(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296}
@@ -31,7 +46,11 @@ class Game{
  const wasGround=p.ground;let move=Number(!!k.right)-Number(!!k.left);if(move)p.dir=move;let dv=move*145-p.vx;p.knock=Math.max(0,(p.knock||0)-dt);if(!p.knock)p.vx+=Math.sign(dv)*Math.min(Math.abs(dv),dt*(p.ground?1460:990));
  if(p.buffer&&p.coyote){this.dust(p,4);p.vy=-250;p.ground=null;p.buffer=p.coyote=0;Sound.fx('jump')}
  const near=l.solids.filter(s=>s.x<p.x+85&&s.x+s.w>p.x-85);
- p.x=Math.max(0,Math.min(l.length-p.w,p.x+p.vx*dt));for(let s of near)if(intersects(p,s)&&p.vx){p.x=p.vx>0?s.x-p.w:s.x+s.w;p.vx=0}
+ if(wasGround)p.carry=(wasGround.belt||0)*72.5;
+ else if(p.carry)p.carry=Math.sign(p.carry)*Math.max(0,Math.abs(p.carry)-95*dt);
+ const horizontal=p.vx+(p.carry||0);
+ p.x=Math.max(0,Math.min(l.length-p.w,p.x+horizontal*dt));
+ for(let s of near)if(intersects(p,s)&&horizontal){p.x=horizontal>0?s.x-p.w:s.x+s.w;p.vx=0;p.carry=0}
  let old=p.y+p.h;p.vy+=dt*(p.vy<0&&!k.jump?1080:530);p.y+=p.vy*dt;p.ground=null;
  for(let s of near)if(intersects(p,s)){if(p.vy>=0&&old<=s.y+1){p.y=s.y-p.h;p.vy=0;p.ground=s}else if(p.vy<0&&old-p.h>=s.y+s.h-1){p.y=s.y+s.h;p.vy=0;if(s.type==='question'&&!s.used){s.used=true;s.bump=.2;l.items.push({x:s.x+5,y:s.y-13,w:12,h:12,type:s.prize});Sound.fx('block')}}}
  if(p.ground){this.chain=0;this.dustClock-=dt;if(!wasGround){this.dust(p,4);this.dustClock=.15}else if(Math.abs(p.vx)>90&&this.dustClock<=0){this.dust(p,1);this.dustClock=.14}}
@@ -55,6 +74,12 @@ class Game{
    if(!bolt.spent&&intersects(p,hit)){bolt.spent=true;this.hurt()}
  }
  this.bolts=this.bolts.filter(b=>!b.spent&&b.travel<57);
+ for(const machine of l.machines){
+   if(Math.abs(machine.x-p.x)>100)continue;
+   const head=machineFrame(machine,this.platformTime);
+   if(head.active&&intersects(p,head))this.hurt(head.x+head.w/2);
+ }
+ if(this.mode!=='play')return;
  for(let s of l.spikes)if(intersects(p,s))this.hurt();if(this.mode!=='play')return;
  for(let i of l.items)if(!i.got&&intersects(p,i)){i.got=true;if(i.type==='coin')this.coins++;else {p.wool=Math.min(2,p.wool+1);for(let j=0;j<5;j++)this.fx.push({x:i.x+6,y:i.y+5,vx:(j-2)*19,vy:-65-Math.abs(2-j)*8,life:.42,color:'#fff0a5',star:true})}this.burst(i.x+6,i.y+5,i.type==='coin'?'#f6cf60':'#fff3db',7);Sound.fx(i.type)}
  if(this.n===4)updateCaptain(this,dt);if(this.mode!=='play')return;this.cam=Math.max(0,Math.min(l.length-W,p.x-174));

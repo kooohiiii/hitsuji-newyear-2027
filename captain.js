@@ -17,7 +17,7 @@ function chooseAttack(game) {
   if(b.hp===3&&action==='high')action='low';
   b.highVolley=action==='volley'&&distant;
   b.previous=action;b.action=action;b.turn++;b.elapsed=0;b.shots=0;
-  b.warning=(action==='slam'?.82:action==='high'?.66:.5)+roll()*.12;
+  b.warning=(action==='slam'?1:action==='high'?.82:.67)+roll()*.12;
   b.duration=b.highVolley?1.62:action==='slam'?1.17:action==='hop'?.73+roll()*.26:.92;
   b.height=action==='slam'?102:action==='high'||b.highVolley?57:31+roll()*39;
   b.origin=b.x;
@@ -53,13 +53,13 @@ function updateCaptain(game,dt) {
         const limit=b.action==='volley'?(b.hp===1?3:2):1;
         if(b.shots<limit){
           blade(game,'blade',b.action==='high'||b.highVolley?Math.min(FLOOR-62,b.y-12):FLOOR-13,
-            b.action==='fast'?198:b.hp===3?112:b.hp===2?139:157);
+            b.action==='fast'?162:b.hp===3?92:b.hp===2?111:129);
           b.shots++;b.shotAt+=b.highVolley?.38:.62;
         }
       }
       if(t>=Math.max(b.duration,b.action==='volley'&&b.hp===1?1.32:0)){
-        if(b.action==='slam')blade(game,'shock',FLOOR-5,169);
-        b.y=FLOOR;b.action='rest';b.fire=(b.hp===3?1.08:b.hp===2?.82:.58)+game.random()*.54;
+        if(b.action==='slam')blade(game,'shock',FLOOR-5,139);
+        b.y=FLOOR;b.action='rest';b.fire=(b.hp===3?1.55:b.hp===2?1.29:1.04)+game.random()*.54;
       }
     }
   }
@@ -68,7 +68,7 @@ function updateCaptain(game,dt) {
   for(const q of game.waves) {
     q.x+=q.dir*q.speed*dt;
     const distance=q.x-p.x-p.w/2;
-    if(q.kind!=='shock'&&q.dir<0&&p.voice>0&&p.dir===1&&distance>=-7&&distance<81&&Math.abs(q.y-p.y-10)<30) {
+    if(q.kind!=='shock'&&q.dir<0&&p.voice>0&&p.dir===1&&distance>=-11&&distance<99&&Math.abs(q.y-p.y-10)<39) {
       q.dir=1;q.speed=233;game.burst(q.x,q.y,'#cff9f5');Sound.fx('reflect');
     }
     if(q.dir===1&&q.x>=b.x-24&&q.x<=b.x+28&&q.y>=b.y-98&&q.y<=b.y+2){game.transform();return}

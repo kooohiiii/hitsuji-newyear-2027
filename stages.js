@@ -1,7 +1,7 @@
 "use strict";
 // Each phrase has a distinct approach, obstacle and landing. Heights are measured from the meadow floor.
 function level(n) {
-  const solids = [], enemies = [], items = [], spikes = [], landmarks = [];
+  const machines = [], solids = [], enemies = [], items = [], spikes = [], landmarks = [];
   let x = 0;
   function block(x,y,w,h,type='ground',axis='',prize='coin',amplitude=0) {
     const tile = {x,y,w,h,type,axis,ox:x,oy:y,prize,amplitude,used:false,bump:0,dx:0,dy:0};
@@ -21,7 +21,8 @@ function level(n) {
       stun:0,clock:0,vy:0,windup:0,reload:0});
   }
   function gap(width,height=0) {
-    item(x+width/2-6,FLOOR-height-42);
+    const bank=solids.at(-1);
+    item(x+width/2-6,Math.min(bank?.y??FLOOR,FLOOR-height)-38);
     x+=width;
   }
   function deck(width,height,axis='',amp=0) {
@@ -51,9 +52,6 @@ function level(n) {
     });
     gap(space,heights.at(-1)); ground(142);
   }
-  function patrol(kinds,heights=[]) {
-    kinds.forEach((k,i)=>guard(ground(170+(i%2)*30,heights[i]||0),k));
-  }
   function junction(heights,kind,low=false) {
     const base=x, lane=ground(heights.length*105+130);
     guard(lane,kind,.40);
@@ -63,38 +61,17 @@ function level(n) {
       item(tile.x+30,tile.y-18,i===heights.length-2?'wool':'coin');
     });
   }
-  function spikeBridge(count,axis='') {
-    ground(84);const base=x;ground(count*97+22);
-    spikes.push({x:base+7,y:FLOOR-8,w:count*97-2,h:8});
-    for(let i=0;i<count;i++){
-      const tile=block(base+i*97,FLOOR-30-(i%2)*14,65,10,
-        axis&&i%2?'moving':'platform',i%2?axis:'','coin',12);
-      item(tile.x+24,tile.y-18);
-    }
-    ground(94);
+  function belt(width,direction,height=0){
+    const tile=ground(width,height);tile.belt=direction;return tile;
   }
-  // A ferry spans a gap wider than a running jump. Its ends overlap the jump envelopes of both banks.
-  function ferry(height,amplitude) {
-    ground(98,height);
-    const launch=x;
-    gap(42+amplitude,height);
-    deck(76,height+8,'x',amplitude);
-    gap(42+amplitude,height);
-    const bank=ground(176,height+6);
-    item(bank.x+79,bank.y-17);
-    landmarks.push({x:launch,name:'渡し場'});
+  function machine(kind,tile,offset){
+    const w=kind==='press'?48:20;
+    machines.push({kind,x:tile.x+(tile.w-w)/2,floor:tile.y,w,offset});
   }
-  function crane(height) {
-    const shore=ground(128,height);
-    item(shore.x+85,shore.y-21);
-    gap(34,height);deck(81,height+42,'y',23);
-    gap(30,height+43);ground(123,height+74);
-    stairs([height+49,height+25,height],70);
-  }
-  function finish(){const length=x;return {solids,enemies,items,spikes,landmarks,length};}
+  function finish(){const length=x;return {solids,enemies,items,spikes,machines,landmarks,length};}
   if(n>=3) {
     ground(n===4?W:690);
-    if(n===4)block(215,FLOOR-45,86,9,'moving','x','coin',67);
+    if(n===4)block(206,FLOOR-40,104,9,'moving','x','coin',55);
     return finish();
   }
   if(n===0) {
@@ -121,32 +98,37 @@ function level(n) {
     gap(38,18);deck(102,22);gap(31,22);guard(ground(205),1,.53);
     ground(106);
   } else if(n===1) {
-    mark('集荷場');cache();stairs([24,51,77,103],90,0);crossing([84,61,34],'',36);
-    mark('荷車の道');junction([30,56,72,68,51,34],2,true);patrol([1,0],[0,18]);
-    mark('資材置き場');spikeBridge(4);cache();stairs([23,47,73,98,121],80);
-    mark('鉄橋');crossing([109,86,68,82,62,37],' x  y ',33,70);
-    mark('低い搬入口');junction([28,37,40,36,53,32],2,true);cache();
-    mark('積み荷');stairs([26,54,82,106],92,2);crossing([96,75,53,31],'  x ',38,72);
-    mark('搬送レール');crossing([18,39,49,64,45,27],' x y x',33,72);patrol([0,2]);
-    mark('運河');ferry(0,72);crane(0);mark('工具庫');junction([30,57,79,81,64,38],1,true);spikeBridge(5,'x');cache();
-    mark('排水路');crossing([16,40,61,78,62,37,20],' y  x  ',34,69);stairs([21,46,73],84,1);
-    mark('点検通路');crossing([54,32,48,23],'  y ',36,72);junction([32,60,84,65,39],2,true);
-    mark('荷揚げ場');cache();stairs([26,50,78,103,127],90);crossing([117,94,70,48,25],' x   ',37,75);
-    mark('検品台');crane(12);ferry(18,61);mark('工場正門');patrol([2,1]);spikeBridge(4);ground(130);
+    mark('毛刈り隊の前線');ground(136);
+    const front=belt(270,-1);
+    block(front.x+138,FLOOR-22,18,22,'metal');
+    guard(front,2,.74);enemies.at(-1).radius=7;
+    cache();belt(225,1);stairs([20,43,20],79);guard(ground(150),0);
+    mark('崩れかけた鉄橋');
+    crossing([16,35,56,41,59,33,15],'',38,95);
+    mark('蒸気噴出設備');cache();
+    for(const [dir,offset] of [[1,0],[-1,1.25],[1,2.05]]){
+      const tile=belt(213,dir);machine('steam',tile,offset);ground(75);
+    }
+    mark('工場入口の防衛線');belt(246,1);stairs([24,47,69],85);
+    guard(belt(196,-1,69),2);ground(125,38);
+    const base=x;ground(340);block(base+82,FLOOR-36,84,10,'platform');
+    item(base+115,FLOOR-55);guard(belt(212,1),1);gap(42);
+    ground(132);cache(0,'coin');guard(ground(190),0);ground(120);
   } else {
-    mark('第一機関室');cache();stairs([24,51,79,105],88,1);crossing([91,65,41,24],' x  ',33);
-    mark('蒸気配管');junction([29,39,39,58,82,60,34],2,true);spikeBridge(5,'y');
-    mark('昇降棟');stairs([23,47],78);crossing([51,73,92,112,131,116,90,67,44],' y x y x ',32,70,12);
-    mark('巻上げ機');crane(12);ferry(16,64);mark('保守通路');cache();junction([31,58,84,106,87,62,36],2,true);patrol([1,2],[16,0]);
-    mark('歯車の谷');crossing([19,36,58,73,55,69,46,24],' x y x  ',34,67,13);stairs([25,50,76],86,2);
-    mark('炉の上');crossing([69,48,23],' x ',33);spikeBridge(6,'x');cache();
-    mark('組立ライン');junction([30,39,38,62,85,65,38],2,true);stairs([23,49,75,103,128],81,0);
-    mark('天井クレーン');crossing([121,103,119,98,73,88,62,38,20],' y  x y  ',33,69,12);
-    mark('試運転室');patrol([1,2]);spikeBridge(4,'y');stairs([22,49,72,95],85,1);
-    mark('上層キャットウォーク');crossing([87,66,83,101,84,59,36],' x y x ',32,67,14);cache();
-    mark('吊り荷');ferry(0,78);crane(12);mark('予備動力室');junction([29,53,79,98,75,55,34],2,true);spikeBridge(5,'x');
-    mark('最終リフト');stairs([23,47,73],82);crossing([68,90,105,83,59,36,20],' y x y ',32,74,12);
-    mark('隊長室前');cache();patrol([0]);ground(120);
+    mark('大型プレス機');ground(145);
+    for(const offset of [0,1.1,2.25]){const tile=belt(196,1);machine('press',tile,offset);ground(83)}
+    cache();mark('工場の搬送ライン');
+    const base=x;const elevations=[30,50,68,47,65,42,26];
+    ground(140*elevations.length+20);
+    spikes.push({x:base+27,y:FLOOR-8,w:140*elevations.length-45,h:8});
+    elevations.forEach((h,i)=>{
+      const tile=block(base+i*140,FLOOR-h,111,11,'platform');
+      tile.belt=i%3===1?-1:1;item(tile.x+54,tile.y-19);
+    });
+    ground(110);mark('毛刈り隊の最終防衛線');
+    guard(ground(176),0);belt(204,1);stairs([18,44,65],83);
+    guard(belt(165,-1,65),2);guard(ground(157,42),1);ground(115,18);
+    crossing([25,49,30],'',34,92);cache();guard(ground(195),0);ground(110);
   }
   return finish();
 }
