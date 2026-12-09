@@ -49,7 +49,7 @@ class Game{
  die(){if(this.mode!=='play')return;this.deaths=(this.deaths||0)+1;this.mode='dead';this.delay=1.75;this.deathY=Math.min(this.p.y+10,FLOOR+11);Sound.fx('hit');this.burst(this.p.x+9,this.p.y+8,'#fff3db')}
  hurt(sourceX=this.p.x+this.p.dir*12){let p=this.p;if(p.inv>0||this.safe||this.mode!=='play')return;if(!p.wool){this.die();return}p.wool--;p.inv=1.5;p.vx=p.x<sourceX?-82:82;p.vy=-75;p.knock=.09;p.ground=null;p.coyote=0;this.burst(p.x+9,p.y+8,'#fff3db');Sound.fx('shear')}
  cry(){let p=this.p;if(p.cool>0)return;p.voice=.34;p.cool=1;Sound.fx('baa');for(let e of this.l.enemies){let d=(e.x+8-p.x-9)*p.dir;if(d>=-4&&d<77&&Math.abs(e.y-p.y)<36){e.stun=.31;if(e.windup>0){e.windup=0;e.reload=2.1}}}if(this.n===4&&Math.abs(p.x-this.b.x)<100)this.b.reaction=.45}
- transform(){let b=this.b;if(b.hp<=0||this.mode!=='play')return;this.waves=[];b.action='rest';b.queue=null;b.turn=0;b.shots=0;b.y=FLOOR;b.swing=0;b.hp--;b.change=0;Sound.fx('bossHit');this.burst(b.x,FLOOR-64,'#ed735d',25);this.mode=b.hp?'transform':'defeat';this.delay=[1.25,4,2][b.hp];Sound.fx(b.hp?'rip':'defeat');if(b.hp)Sound.fx('transform')}
+ transform(){let b=this.b;if(b.hp<=0||this.mode!=='play')return;this.waves=[];b.action='rest';b.queue=null;b.round=null;b.tool=null;b.drops=[];b.safeLane=null;b.cued=false;b.turn=0;b.shots=0;b.y=FLOOR;b.swing=0;b.hp--;b.change=0;Sound.fx('bossHit');this.burst(b.x,FLOOR-64,'#ed735d',25);this.mode=b.hp?'transform':'defeat';this.delay=[1.25,4,2][b.hp];Sound.fx(b.hp?'rip':'defeat');if(b.hp)Sound.fx('transform')}
  tick(dt,k){if(['title','pause','clear','trialDone'].includes(this.mode))return;this.t+=dt;this.banner-=dt;
  for(let f of this.fx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=195*dt;f.life-=dt}this.fx=this.fx.filter(f=>f.life>0);
  if(this.mode!=='transform'&&!(this.mode==='rescue'&&this.n===4))this.time+=dt;
@@ -61,7 +61,7 @@ class Game{
  this.p.inv=Math.max(this.p.inv,1.25)}}return}
  Sound.music(dt,this.n===4?3:Math.min(2,this.n),this.n===4&&this.b.hp===1);
  let p=this.p,l=this.l;this.platformTime+=dt;for(let s of l.solids){s.bump=Math.max(0,s.bump-dt);if(!s.axis)continue;if(this.n===4 && (s.axis==='x'?this.b.hp>2:this.b.hp>1))continue;
- s.motion=(s.motion||0)+dt;
+ s.motion=(s.motion||0)+dt*(this.n===4&&this.b.hp===1?1.3:1);
  let v=Math.sin(s.motion*(this.n===4?.92:1.5))*(s.amplitude||18),nx=s.ox+(s.axis==='x'?v:0),ny=s.oy+(s.axis==='y'?v:0);s.dx=nx-s.x;s.dy=ny-s.y;s.x=nx;s.y=ny;if(p.ground===s){p.x+=s.dx;p.y+=s.dy}
  else if(this.n!==4&&intersects(p,s)){
    if(s.dx>0&&p.x>=s.x+s.w-s.dx-.01)p.x=s.x+s.w;
